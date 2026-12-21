@@ -1,0 +1,111 @@
+﻿@model EmlakSitesi.Models.Kullanici
+
+@{
+    string rolAdi = Model.Rol?.RolAdi ?? "Üye";
+    bool yonetimMi = rolAdi == "Yönetici" || rolAdi == "Site Kurucusu";
+    var rozet = rolAdi == "Site Kurucusu" ? "bg-danger" :
+                rolAdi == "Yönetici" ? "bg-warning text-dark" : "bg-primary";
+    int basvuruSayim = ViewBag.BasvuruSayim ?? 0;
+}
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">👤 Hesap Bilgilerim ve Profil</h3>
+    <a href="/Home/Index" class="btn btn-sm btn-outline-secondary">← Ana Sayfaya Dön</a>
+</div>
+
+<div class="row g-4">
+    @* SOL KART: HESAP BİLGİLERİ VE YETKİ TALEBİ *@
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Kullanıcı Bilgileri</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless mb-3">
+                    <tr>
+                        <th style="width: 150px;">Kullanıcı Adı:</th>
+                        <td class="fw-bold">@Model.KullaniciAdi</td>
+                    </tr>
+                    <tr>
+                        <th>Mevcut Rolünüz:</th>
+                        <td><span class="badge @rozet p-2">@rolAdi</span></td>
+                    </tr>
+                    @if (!yonetimMi)
+                    {
+                        <tr>
+                            <th>Toplam Başvuru:</th>
+                            <td><b>@basvuruSayim</b> adet ilan başvurusu</td>
+                        </tr>
+                    }
+                </table>
+
+                <hr />
+
+                @if (!yonetimMi)
+                {
+                    <h6 class="fw-bold mb-2">🛡️ Yönetici (Admin) Yetkisi Talebi</h6>
+                    <p class="small text-muted">
+                        İlan ekleme, düzenleme ve başvuruları yönetme yetkisine ihtiyacınız varsa aşağıdaki butondan talep gönderebilirsiniz.
+                    </p>
+
+                    @if (Model.RolTalepEdildi)
+                    {
+                        <div class="alert alert-info py-2 mb-0">
+                            ⏳ <b>Talebiniz Alındı:</b> Yönetici yetkisi talebiniz onay bekliyor.
+                        </div>
+                    }
+                    else
+                    {
+                        <a href="/Home/YetkiTalepEt" class="btn btn-warning fw-bold">
+                            🛡️ Yönetici (Admin) Yetkisi Talep Et
+                        </a>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-light border mb-0 small">
+                        ✅ Hesabınız <b>@rolAdi</b> yetkisine sahiptir. Üst menüden ilanları, gelen başvuruları ve rol panelini yönetebilirsiniz.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* SAĞ KART: ŞİFRE DEĞİŞTİRME (Üye, Admin ve Site Kurucusu) *@
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">🔑 Şifre Değiştir</h5>
+            </div>
+            <div class="card-body">
+                <form action="/Home/SifreDegistir" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Mevcut Şifreniz</label>
+                        <input type="password" name="eskiSifre" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Yeni Şifre</label>
+                        <input type="password" name="yeniSifre" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Yeni Şifre (Tekrar)</label>
+                        <input type="password" name="yeniSifreTekrar" class="form-control" required />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Şifreyi Güncelle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

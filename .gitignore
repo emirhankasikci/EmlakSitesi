@@ -1,0 +1,21 @@
+## Visual Studio / .NET derleme ve IDE klasörleri
+bin/
+obj/
+.vs/
+packages/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/
+.idea/
+TestResults/
+*.log
+
+## Yerel geliştirme ve gizli ayarlar
+appsettings.Development.json
+secrets.json
+
+## Test sırasında yüklenen görseller ve belgeler
+**/wwwroot/ilanlar/*
+**/wwwroot/Uploads/Documents/*

@@ -1,0 +1,165 @@
+﻿@using Microsoft.AspNetCore.Http
+@model List<EmlakSitesi.Models.Kullanici>
+
+@{
+    var islemYapanRol = Context.Session.GetString("Rol");
+    var islemYapanAdi = Context.Session.GetString("KullaniciAdi");
+    var roller = ViewBag.Roller as List<EmlakSitesi.Models.Rol> ?? new List<EmlakSitesi.Models.Rol>();
+
+    int kurucuSayisi = Model.Count(u => u.Rol?.RolAdi == "Site Kurucusu");
+    int adminSayisi = Model.Count(u => u.Rol?.RolAdi == "Yönetici");
+    int uyeSayisi = Model.Count(u => u.Rol?.RolAdi == "Üye");
+}
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0">🛡️ Yetki ve Rol Yönetim Paneli</h3>
+        <small class="text-muted">Oturum Yetkiniz: <b>@islemYapanRol</b></small>
+    </div>
+    <a href="/Home/Index" class="btn btn-outline-secondary btn-sm">← İlan Listesine Dön</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-danger shadow-sm">
+            <div class="card-body py-2 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-danger">👑 Site Kurucusu</span>
+                <span class="badge bg-danger fs-6">@kurucuSayisi</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-warning shadow-sm">
+            <div class="card-body py-2 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-dark">🛡️ Yönetici (Admin)</span>
+                <span class="badge bg-warning text-dark fs-6">@adminSayisi</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-primary shadow-sm">
+            <div class="card-body py-2 d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-primary">👤 Normal Üye</span>
+                <span class="badge bg-primary fs-6">@uyeSayisi</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-light border shadow-sm small mb-4">
+    <b>Yetki Hiyerarşisi Kuralları:</b>
+    <ul class="mb-0 mt-1">
+        <li><b>Site Kurucusu (En Büyük Yetki):</b> Tüm adminleri ve kullanıcıları yönetir. Üyeyi Admin yapabilir, Admini tekrar Üye yapabilir ve hesap silebilir.</li>
+        <li><b>Yönetici (Admin):</b> Normal bir üyeyi Admin yapabilir; ancak <b>hiçbir Admini Üye yapamaz</b> ve Site Kurucusuna müdahale edemez.</li>
+    </ul>
+</div>
+
+<div class="card shadow-sm">
+    <table class="table table-hover table-bordered mb-0 align-middle bg-white">
+        <thead class="table-dark">
+            <tr>
+                <th>Kullanıcı Adı</th>
+                <th>Mevcut Rol</th>
+                <th>Yetki Talebi</th>
+                <th>Rol İşlemi</th>
+                @if (islemYapanRol == "Site Kurucusu")
+                {
+                    <th>Hesap Yönetimi</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                string hedefRol = u.Rol?.RolAdi ?? "Üye";
+                bool kurucuMu = hedefRol == "Site Kurucusu";
+                bool adminMi = hedefRol == "Yönetici";
+
+                var rozet = kurucuMu ? "bg-danger" :
+                            adminMi ? "bg-warning text-dark" : "bg-primary";
+
+                <tr>
+                    <td class="fw-bold">
+                        @if (kurucuMu)
+                        {
+                            <span>👑</span>
+                        }
+                        else if (adminMi)
+                        {
+
+                            <span>🛡️</span>
+                        }
+                        else
+                        {
+
+                            <span>👤</span>
+                        }
+                        @u.KullaniciAdi
+                        @if (u.KullaniciAdi == islemYapanAdi)
+                        {
+                            <span class="badge bg-secondary ms-1">Siz</span>
+                        }
+                    </td>
+                    <td>
+                        <span class="badge @rozet p-2">@hedefRol</span>
+                    </td>
+                    <td>
+                        @if (u.RolTalepEdildi)
+                        {
+                            <span class="badge bg-info text-dark p-2">🔔 Adminlik Talep Ediyor</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted small">-</span>
+                        }
+                    </td>
+                    <td>
+                        @if (kurucuMu)
+                        {
+                            <span class="text-danger small fw-bold">👑 En Büyük Yetki (Değiştirilemez)</span>
+                        }
+                        else if (islemYapanRol == "Yönetici" && adminMi)
+                        {
+                            <span class="text-muted small fw-bold">🔒 Admin başka admini üye yapamaz</span>
+                        }
+                        else
+                        {
+                            <form action="/Admin/RolDegistir" method="post" class="d-flex gap-2 align-items-center">
+                                <input type="hidden" name="kullaniciId" value="@u.KullaniciId" />
+                                <select name="yeniRolId" class="form-select form-select-sm" style="width: 160px;">
+                                    @foreach (var r in roller.Where(x => x.RolAdi != "Site Kurucusu"))
+                                    {
+                                        <option value="@r.RolId" selected="@(u.RolId == r.RolId)">@r.RolAdi</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-dark">Rolü Kaydet</button>
+                            </form>
+                        }
+                    </td>
+                    @if (islemYapanRol == "Site Kurucusu")
+                    {
+                        <td>
+                            @if (!kurucuMu)
+                            {
+                                <a href="/Admin/KullaniciSil/@u.KullaniciId" class="btn btn-sm btn-outline-danger" onclick="return confirm('@u.KullaniciAdi hesabını tamamen silmek istediğinize emin misiniz?')">Hesabı Sil</a>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">-</span>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

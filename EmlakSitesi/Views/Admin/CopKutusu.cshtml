@@ -1,0 +1,152 @@
+﻿@model List<EmlakSitesi.Models.Ilan>
+
+@{
+    var silinenBasvurular = ViewBag.SilinenBasvurular as List<EmlakSitesi.Models.Basvuru> ?? new List<EmlakSitesi.Models.Basvuru>();
+}
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success border-0 shadow-sm">@TempData["Mesaj"]</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-1 fw-bold text-white"><i class="bi bi-trash3 text-danger me-2"></i>Silinen Kayıtlar / Çöp Kutusu</h3>
+        <small class="text-secondary">Geçici olarak silinen (Soft Delete) ilan ve başvuruları görüntüleyip tek tıkla geri yükleyebilirsiniz.</small>
+    </div>
+    <a href="/Home/Index" class="btn btn-sm btn-outline-light">← Ana Sayfaya Dön</a>
+</div>
+
+@* 1. SİLİNEN İLANLAR *@
+<div class="dark-card overflow-hidden mb-4 shadow">
+    <div class="p-3 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25" style="background-color: #1b1d21;">
+        <span class="fw-bold text-white"><i class="bi bi-houses text-warning me-2"></i>Silinen İlanlar</span>
+        <span class="badge bg-danger">@Model.Count Kayıt</span>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="p-4 text-center text-secondary">
+            Çöp kutusunda silinen ilan bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table dark-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Fotoğraf</th>
+                        <th>İlan Başlığı</th>
+                        <th>Kategori / Özellikler</th>
+                        <th>İl / Fiyat</th>
+                        <th>Silinme Tarihi</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td style="width: 80px;" class="text-center">
+                                @if (!string.IsNullOrEmpty(item.FotoYolu))
+                                {
+                                    <img src="~/ilanlar/@item.FotoYolu" style="width: 65px; height: 45px; object-fit: cover;" class="rounded border border-secondary" />
+                                }
+                                else
+                                {
+                                    <span class="text-secondary small">-</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-bold text-white">@item.Baslik</div>
+                                <small class="text-secondary">Ekleyen: @(item.EkleyenKullanici ?? "admin") | Durum: @item.OnayDurumu</small>
+                            </td>
+                            <td class="small text-secondary">
+                                <span class="badge bg-secondary me-1">@item.Kategori?.KategoriAd</span>
+                                @if (item.Kategori?.KategoriAd == "Konut")
+                                {
+                                    <span>@item.OdaSayisi?.OdaAdi - @item.KonutTipi?.TipAdi</span>
+                                }
+                                else
+                                {
+                                    <span>@(item.Metrekare ?? 0) m² - @item.ImarDurumu?.ImarAdi</span>
+                                }
+                            </td>
+                            <td>
+                                <div>@item.Lokasyon?.LokasyonAd</div>
+                                <b style="color: #f01e5a;">@item.Fiyat.ToString("N0") TL</b>
+                            </td>
+                            <td class="small text-warning">
+                                @(item.DeletedAt?.ToString("dd.MM.yyyy HH:mm") ?? "-")
+                            </td>
+                            <td class="text-end">
+                                <form action="/Admin/IlanGeriYukle" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@item.IlanId" />
+                                    <button type="submit" class="btn btn-sm btn-success fw-bold" onclick="return confirm('Bu ilan geri yüklenip ana listeye döndürülsün mü?')">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Geri Yükle
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@* 2. SİLİNEN BAŞVURULAR *@
+<div class="dark-card overflow-hidden shadow">
+    <div class="p-3 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25" style="background-color: #1b1d21;">
+        <span class="fw-bold text-white"><i class="bi bi-file-earmark-x text-info me-2"></i>Silinen Başvurular</span>
+        <span class="badge bg-danger">@silinenBasvurular.Count Kayıt</span>
+    </div>
+
+    @if (!silinenBasvurular.Any())
+    {
+        <div class="p-4 text-center text-secondary">
+            Çöp kutusunda silinen başvuru bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table dark-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Aday</th>
+                        <th>İlan</th>
+                        <th>Önceki Durum</th>
+                        <th>Belge Sayısı</th>
+                        <th>Silinme Tarihi</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in silinenBasvurular)
+                    {
+                        <tr>
+                            <td class="fw-bold text-white"><i class="bi bi-person me-1"></i>@b.KullaniciAdi</td>
+                            <td>
+                                <div class="fw-bold text-white">@b.Ilan?.Baslik</div>
+                                <small class="text-secondary">@b.Ilan?.Lokasyon?.LokasyonAd</small>
+                            </td>
+                            <td><span class="badge bg-secondary">@b.Durum</span></td>
+                            <td class="small text-info">@(b.Belgeler?.Count ?? 0) Belge</td>
+                            <td class="small text-warning">@(b.DeletedAt?.ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                            <td class="text-end">
+                                <form action="/Admin/BasvuruGeriYukle" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@b.BasvuruId" />
+                                    <button type="submit" class="btn btn-sm btn-success fw-bold" onclick="return confirm('Bu başvuru kaydı geri yüklensin mi?')">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Geri Yükle
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

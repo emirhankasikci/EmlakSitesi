@@ -1,0 +1,200 @@
+﻿@model EmlakSitesi.Models.Ilan
+
+@{
+    var kategoriler = ViewBag.Kategoriler as List<EmlakSitesi.Models.Kategori> ?? new List<EmlakSitesi.Models.Kategori>();
+    var lokasyonlar = ViewBag.Lokasyonlar as List<EmlakSitesi.Models.Lokasyon> ?? new List<EmlakSitesi.Models.Lokasyon>();
+    var odaSayilari = ViewBag.OdaSayilari as List<EmlakSitesi.Models.OdaSayisi> ?? new List<EmlakSitesi.Models.OdaSayisi>();
+    var konutTipleri = ViewBag.KonutTipleri as List<EmlakSitesi.Models.KonutTipi> ?? new List<EmlakSitesi.Models.KonutTipi>();
+    var imarDurumlari = ViewBag.ImarDurumlari as List<EmlakSitesi.Models.ImarDurumu> ?? new List<EmlakSitesi.Models.ImarDurumu>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="dark-card p-4 shadow-lg">
+            <h4 class="fw-bold text-white mb-4"><i class="bi bi-pencil-square text-warning me-2"></i>İlanı Düzenle</h4>
+
+            <form action="/Admin/Guncelle" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="IlanId" value="@Model.IlanId" />
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label small text-secondary fw-bold">İlan Başlığı</label>
+                        <input type="text" name="Baslik" value="@Model.Baslik" class="form-control dark-input" required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small text-secondary fw-bold">Kategori</label>
+                        <select name="KategoriId" id="guncelleKategoriSelect" class="form-select dark-select" onchange="guncelleAgac()">
+                            @foreach (var k in kategoriler)
+                            {
+                                <option value="@k.KategoriId" data-ad="@k.KategoriAd" selected="@(Model.KategoriId == k.KategoriId)">
+                                    @k.KategoriAd
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div id="guncelleKonutAlani" class="col-12">
+                        <div class="p-3 rounded-3" style="background-color: #191b1f; border: 1px solid #363942;">
+                            <div class="fw-bold text-info small mb-3">KONUT ÖZELLİK SEÇENEKLERİ</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small text-secondary fw-bold">Oda Sayısı</label>
+                                    <select name="OdaSayisiId" class="form-select dark-select">
+                                        @foreach (var o in odaSayilari)
+                                        {
+                                            <option value="@o.OdaSayisiId" selected="@(Model.OdaSayisiId == o.OdaSayisiId)">@o.OdaAdi</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label small text-secondary fw-bold">Konut Yapı Tipi</label>
+                                    <select name="KonutTipiId" id="guncelleKonutTipiSelect" class="form-select dark-select" onchange="guncelleKonutAltDal()">
+                                        @foreach (var kt in konutTipleri)
+                                        {
+                                            <option value="@kt.KonutTipiId" data-tip="@kt.TipAdi" selected="@(Model.KonutTipiId == kt.KonutTipiId)">@kt.TipAdi</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div id="guncelleApartmanDiv" class="col-12">
+                                    <div class="d-flex gap-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="EbeveynBanyosu" value="true" id="guncelleEbeveyn" checked="@Model.EbeveynBanyosu" />
+                                            <label class="form-check-label text-light" for="guncelleEbeveyn">Ebeveyn Banyolu</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="AsansorVarMi" value="true" id="guncelleAsansor" checked="@Model.AsansorVarMi" />
+                                            <label class="form-check-label text-light" for="guncelleAsansor">Asansörlü</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="guncelleMustakilDiv" class="col-12 d-none">
+                                    <div class="d-flex gap-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="BahceliMi" value="true" id="guncelleBahceli" checked="@Model.BahceliMi" />
+                                            <label class="form-check-label text-light" for="guncelleBahceli">Bahçeli</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="HavuzluMu" value="true" id="guncelleHavuzlu" checked="@Model.HavuzluMu" />
+                                            <label class="form-check-label text-light" for="guncelleHavuzlu">Özel Havuzlu</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="guncelleArsaAlani" class="col-12 d-none">
+                        <div class="p-3 rounded-3" style="background-color: #191b1f; border: 1px solid #363942;">
+                            <div class="fw-bold text-success small mb-3">ARSA ÖZELLİK SEÇENEKLERİ</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small text-secondary fw-bold">Arsa Büyüklüğü (m²)</label>
+                                    <input type="number" name="Metrekare" value="@Model.Metrekare" class="form-control dark-input" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small text-secondary fw-bold">İmar Durumu</label>
+                                    <select name="ImarDurumuId" class="form-select dark-select">
+                                        @foreach (var im in imarDurumlari)
+                                        {
+                                            <option value="@im.ImarDurumuId" selected="@(Model.ImarDurumuId == im.ImarDurumuId)">@im.ImarAdi</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small text-secondary fw-bold">İl</label>
+                        <select name="LokasyonId" class="form-select dark-select">
+                            @foreach (var l in lokasyonlar)
+                            {
+                                <option value="@l.LokasyonId" selected="@(Model.LokasyonId == l.LokasyonId)">@l.LokasyonAd</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small text-secondary fw-bold">İlan Türü</label>
+                        <select name="IlanTuru" class="form-select dark-select">
+                            <option value="Satılık" selected="@(Model.IlanTuru == "Satılık")">Satılık</option>
+                            <option value="Kiralık" selected="@(Model.IlanTuru == "Kiralık")">Kiralık</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small text-secondary fw-bold">Durum</label>
+                        <select name="Durum" class="form-select dark-select">
+                            <option value="Aktif" selected="@(Model.Durum == "Aktif")">Aktif</option>
+                            <option value="Satıldı / Kiralandı" selected="@(Model.Durum != "Aktif")">Satıldı / Kiralandı</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small text-secondary fw-bold">Fiyat (TL)</label>
+                        <input type="number" name="Fiyat" value="@Model.Fiyat" class="form-control dark-input" required />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small text-secondary fw-bold">Adres Tarifi</label>
+                        <input type="text" name="AdresTarifi" value="@Model.AdresTarifi" class="form-control dark-input" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small text-secondary fw-bold">Yeni Fotoğraf Yükle (Değiştirmek İsterseniz)</label>
+                        <input type="file" name="fotoDosyasi" accept="image/*" class="form-control dark-input" />
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label small text-secondary fw-bold">Açıklama</label>
+                        <textarea name="Aciklama" rows="3" class="form-control dark-input">@Model.Aciklama</textarea>
+                    </div>
+
+                    <div class="col-12 pt-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-pink px-4">Değişiklikleri Kaydet</button>
+                        <a href="/Home/Index" class="btn btn-outline-secondary text-light">İptal</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function guncelleAgac() {
+        const katSelect = document.getElementById('guncelleKategoriSelect');
+        const seciliAd = katSelect.options[katSelect.selectedIndex]?.getAttribute('data-ad') || '';
+        const konutAlani = document.getElementById('guncelleKonutAlani');
+        const arsaAlani = document.getElementById('guncelleArsaAlani');
+
+        if (seciliAd === 'Arsa') {
+            konutAlani.classList.add('d-none');
+            arsaAlani.classList.remove('d-none');
+        } else {
+            arsaAlani.classList.add('d-none');
+            konutAlani.classList.remove('d-none');
+            guncelleKonutAltDal();
+        }
+    }
+
+    function guncelleKonutAltDal() {
+        const tipSelect = document.getElementById('guncelleKonutTipiSelect');
+        const seciliTip = tipSelect.options[tipSelect.selectedIndex]?.getAttribute('data-tip') || '';
+        const apartmanDiv = document.getElementById('guncelleApartmanDiv');
+        const mustakilDiv = document.getElementById('guncelleMustakilDiv');
+
+        if (seciliTip.includes('Apartman')) {
+            apartmanDiv.classList.remove('d-none');
+            mustakilDiv.classList.add('d-none');
+        } else {
+            mustakilDiv.classList.remove('d-none');
+            apartmanDiv.classList.add('d-none');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', guncelleAgac);
+</script>

@@ -1,0 +1,162 @@
+﻿@model List<EmlakSitesi.Models.Basvuru>
+
+@{
+    string seciliDurum = ViewBag.SeciliDurum as string ?? "";
+    string arama = ViewBag.Arama as string ?? "";
+}
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-0">📋 Başvuru Onay ve Belge Kontrol Paneli</h3>
+        <small class="text-muted">Onayladığınız başvurular için kullanıcının belge yükleme ekranı otomatik olarak açılır.</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/Admin/BasvuruExcelIndir?durumFiltre=@seciliDurum&arama=@arama" class="btn btn-sm btn-success">
+            📥 Filtreli Listeyi Excel İndir (.xlsx)
+        </a>
+        @if (Model.Any())
+        {
+            <a href="/Admin/TumBasvurulariSil" class="btn btn-sm btn-outline-danger" onclick="return confirm('Tüm başvuru bildirimleri silinsin mi?')">
+                🗑️ Tümünü Sil
+            </a>
+        }
+        <a href="/Home/Index" class="btn btn-sm btn-outline-secondary">← Ana Sayfaya Dön</a>
+    </div>
+</div>
+
+@* FİLTRELEME FORMU (Excel İndirme ile Senkron Çalışır) *@
+<form action="/Admin/GelenBasvurular" method="get" class="card card-body bg-white shadow-sm mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-bold mb-1">Onay Durumu Filtresi</label>
+            <select name="durumFiltre" class="form-select form-select-sm">
+                <option value="">Tümü</option>
+                <option value="Beklemede" selected="@(seciliDurum == "Beklemede")">Beklemede (Pending)</option>
+                <option value="Onaylandı" selected="@(seciliDurum == "Onaylandı")">Onaylandı (Approved)</option>
+                <option value="Reddedildi" selected="@(seciliDurum == "Reddedildi")">Reddedildi (Rejected)</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-bold mb-1">Aday veya İlan Ara</label>
+            <input type="text" name="arama" value="@arama" class="form-control form-control-sm" placeholder="Kullanıcı adı veya ilan başlığı..." />
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-sm btn-primary">Filtrele</button>
+            <a href="/Admin/GelenBasvurular" class="btn btn-sm btn-outline-secondary">Temizle</a>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    @if (!Model.Any())
+    {
+        <div class="card-body text-center text-muted py-4">
+            Seçilen filtreye uygun başvuru kaydı bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered mb-0 align-middle bg-white">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Aday</th>
+                        <th>İlan</th>
+                        <th>Onay Durumu</th>
+                        <th>Yüklenen Belgeler</th>
+                        <th>Admin Kararı</th>
+                        <th>Sil</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model)
+                    {
+                        var rozet = b.Durum == "Onaylandı" ? "bg-success" :
+                                    b.Durum == "Reddedildi" ? "bg-danger" : "bg-warning text-dark";
+                        <tr>
+                            <td class="small">@b.BasvuruTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="fw-bold">👤 @b.KullaniciAdi</td>
+                            <td>
+                                <div class="fw-bold">@b.Ilan?.Baslik</div>
+                                <small class="text-muted">@b.Ilan?.Lokasyon?.LokasyonAd</small>
+                            </td>
+                            <td>
+                                <span class="badge @rozet p-2">@b.Durum</span>
+                                @if (!string.IsNullOrEmpty(b.RedAciklamasi))
+                                {
+                                    <div class="small text-danger fw-bold mt-1">Sebep: @b.RedAciklamasi</div>
+                                }
+                            </td>
+                            <td>
+                                @if (b.Belgeler != null && b.Belgeler.Any())
+                                {
+                                    <span class="badge bg-info text-dark mb-1">@b.Belgeler.Count Belge</span>
+                                    <div>
+                                        @foreach (var belge in b.Belgeler)
+                                        {
+                                            <a href="~/Uploads/Documents/@belge.DosyaYolu" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-1 mb-1">
+                                                📄 @belge.OrijinalDosyaAdi
+                                            </a>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">-</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <form action="/Admin/BasvuruKarar" method="post" class="d-inline">
+                                        <input type="hidden" name="basvuruId" value="@b.BasvuruId" />
+                                        <input type="hidden" name="karar" value="Onaylandı" />
+                                        <button type="submit" class="btn btn-sm btn-success">✓ Onayla</button>
+                                    </form>
+
+                                    <form action="/Admin/BasvuruKarar" method="post" class="d-flex flex-wrap gap-1 align-items-center">
+                                        <input type="hidden" name="basvuruId" value="@b.BasvuruId" />
+                                        <input type="hidden" name="karar" value="Reddedildi" />
+
+                                        <select name="redSecenek" class="form-select form-select-sm" style="width: 170px;" onchange="redSecenekKontrol(this)">
+                                            <option value="Yetersiz bilgi">Yetersiz bilgi</option>
+                                            <option value="İlan kriterlerine uygun değil">Kriterlere uygun değil</option>
+                                            <option value="Başka adaya tahsis edildi">Başka adaya tahsis edildi</option>
+                                            <option value="Diğer">Diğer (Özel Yaz)</option>
+                                        </select>
+
+                                        <input type="text" name="redAciklamasi" class="form-control form-control-sm" placeholder="Ek açıklama..." style="width: 150px;" />
+
+                                        <button type="submit" class="btn btn-sm btn-danger">✕ Reddet</button>
+                                    </form>
+                                </div>
+                            </td>
+                            <td>
+                                <a href="/Admin/BasvuruSil/@b.BasvuruId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bu başvuru kaydı silinsin mi?')">Sil</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<script>
+    function redSecenekKontrol(selectEl) {
+        var inputEl = selectEl.parentElement.querySelector('input[name="redAciklamasi"]');
+        if (selectEl.value === "Diğer") {
+            inputEl.required = true;
+            inputEl.placeholder = "Diğer red sebebini yazınız...";
+            inputEl.focus();
+        } else {
+            inputEl.required = false;
+            inputEl.placeholder = "Ek açıklama...";
+        }
+    }
+</script>

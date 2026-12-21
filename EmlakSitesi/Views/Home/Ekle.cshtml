@@ -1,0 +1,216 @@
+﻿@using Microsoft.AspNetCore.Http
+@model EmlakSitesi.Models.Ilan
+
+@{
+    var rol = Context.Session.GetString("Rol");
+    bool yonetimMi = rol == "Yönetici" || rol == "Site Kurucusu";
+
+    var kategoriler = ViewBag.Kategoriler as List<EmlakSitesi.Models.Kategori> ?? new List<EmlakSitesi.Models.Kategori>();
+    var lokasyonlar = ViewBag.Lokasyonlar as List<EmlakSitesi.Models.Lokasyon> ?? new List<EmlakSitesi.Models.Lokasyon>();
+    var odaSayilari = ViewBag.OdaSayilari as List<EmlakSitesi.Models.OdaSayisi> ?? new List<EmlakSitesi.Models.OdaSayisi>();
+    var konutTipleri = ViewBag.KonutTipleri as List<EmlakSitesi.Models.KonutTipi> ?? new List<EmlakSitesi.Models.KonutTipi>();
+    var imarDurumlari = ViewBag.ImarDurumlari as List<EmlakSitesi.Models.ImarDurumu> ?? new List<EmlakSitesi.Models.ImarDurumu>();
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="dark-card p-4 shadow-lg">
+            <h4 class="fw-bold text-white mb-1"><i class="bi bi-plus-circle text-danger me-2"></i>Yeni Emlak İlanı Ekle</h4>
+            <p class="text-secondary small mb-4">Konut veya Arsa seçiminize göre teknik özellik kutucukları otomatik açılır.</p>
+
+            @if (ViewBag.Hata != null)
+            {
+                <div class="alert alert-danger py-2 small">@ViewBag.Hata</div>
+            }
+
+            <form action="/Home/Ekle" method="post" enctype="multipart/form-data">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label small text-secondary fw-bold">İlan Başlığı</label>
+                        <input type="text" name="Baslik" class="form-control dark-input" placeholder="Örn: Deniz Manzaralı 3+1 Daire veya Köşe Parsel Arsa" required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small text-secondary fw-bold">Kategori (Konut / Arsa)</label>
+                        <select name="KategoriId" id="ekleKategoriSelect" class="form-select dark-select" onchange="secenekAgaciGuncelle()" required>
+                            @foreach (var k in kategoriler)
+                            {
+                                <option value="@k.KategoriId" data-ad="@k.KategoriAd">@k.KategoriAd</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div id="konutSecenekAlani" class="col-12">
+                        <div class="p-3 rounded-3" style="background-color: #191b1f; border: 1px solid #363942;">
+                            <div class="fw-bold text-info small mb-3"><i class="bi bi-building me-1"></i>KONUT ÖZELLİK SEÇENEKLERİ</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small text-secondary fw-bold">Oda Sayısı (Kaç Artı Kaç)</label>
+                                    <select name="OdaSayisiId" class="form-select dark-select">
+                                        @foreach (var o in odaSayilari)
+                                        {
+                                            <option value="@o.OdaSayisiId">@o.OdaAdi</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label small text-secondary fw-bold">Konut Yapı Tipi</label>
+                                    <select name="KonutTipiId" id="ekleKonutTipiSelect" class="form-select dark-select" onchange="konutAltDalGuncelle()">
+                                        @foreach (var kt in konutTipleri)
+                                        {
+                                            <option value="@kt.KonutTipiId" data-tip="@kt.TipAdi">@kt.TipAdi</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div id="apartmanAltSecenekler" class="col-12">
+                                    <div class="p-3 rounded" style="background-color: #222428; border: 1px dashed #4b5563;">
+                                        <div class="small text-warning fw-bold mb-2">Apartman Dairesi Ek Özellikleri</div>
+                                        <div class="d-flex flex-wrap gap-4">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="EbeveynBanyosu" value="true" id="ekleEbeveyn" />
+                                                <label class="form-check-label text-light" for="ekleEbeveyn">Ebeveyn Banyolu</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="AsansorVarMi" value="true" id="ekleAsansor" />
+                                                <label class="form-check-label text-light" for="ekleAsansor">Asansörlü</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="mustakilAltSecenekler" class="col-12 d-none">
+                                    <div class="p-3 rounded" style="background-color: #222428; border: 1px dashed #4b5563;">
+                                        <div class="small text-success fw-bold mb-2">Müstakil Ev Ek Özellikleri</div>
+                                        <div class="d-flex flex-wrap gap-4">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="BahceliMi" value="true" id="ekleBahceli" />
+                                                <label class="form-check-label text-light" for="ekleBahceli">Bahçeli</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="HavuzluMu" value="true" id="ekleHavuzlu" />
+                                                <label class="form-check-label text-light" for="ekleHavuzlu">Özel Havuzlu</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="arsaSecenekAlani" class="col-12 d-none">
+                        <div class="p-3 rounded-3" style="background-color: #191b1f; border: 1px solid #363942;">
+                            <div class="fw-bold text-success small mb-3"><i class="bi bi-bounding-box-circles me-1"></i>ARSA ÖZELLİK SEÇENEKLERİ</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small text-secondary fw-bold">Arsa Büyüklüğü (m²)</label>
+                                    <input type="number" name="Metrekare" id="ekleMetrekareInput" class="form-control dark-input" placeholder="Örn: 650" min="1" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small text-secondary fw-bold">İmar Durumu</label>
+                                    <select name="ImarDurumuId" class="form-select dark-select">
+                                        @foreach (var im in imarDurumlari)
+                                        {
+                                            <option value="@im.ImarDurumuId">@im.ImarAdi</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small text-secondary fw-bold">İl Seçin</label>
+                        <select name="LokasyonId" class="form-select dark-select" required>
+                            @foreach (var l in lokasyonlar)
+                            {
+                                <option value="@l.LokasyonId">@l.LokasyonAd</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small text-secondary fw-bold">İlan Türü</label>
+                        <select name="IlanTuru" class="form-select dark-select">
+                            <option value="Satılık">Satılık</option>
+                            <option value="Kiralık">Kiralık</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label small text-secondary fw-bold">Fiyat (TL)</label>
+                        <input type="number" name="Fiyat" class="form-control dark-input" placeholder="Örn: 3500000" required />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small text-secondary fw-bold">İlçe / Mahalle / Adres Tarifi</label>
+                        <input type="text" name="AdresTarifi" class="form-control dark-input" placeholder="Örn: Bornova / Erzene Mah." />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small text-secondary fw-bold">
+                            Mülk Fotoğrafı @(yonetimMi ? "(İsteğe Bağlı)" : "(Zorunlu)")
+                        </label>
+                        @if (yonetimMi)
+                        {
+                            <input type="file" name="fotoDosyasi" accept="image/*" class="form-control dark-input" />
+                        }
+                        else
+                        {
+                            <input type="file" name="fotoDosyasi" accept="image/*" class="form-control dark-input" required />
+                        }
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label small text-secondary fw-bold">İlan Açıklaması</label>
+                        <textarea name="Aciklama" rows="3" class="form-control dark-input" placeholder="Cephe, ulaşım, tapu durumu gibi ek detaylar..."></textarea>
+                    </div>
+
+                    <div class="col-12 pt-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-pink px-4">İlanı Kaydet</button>
+                        <a href="/Home/Index" class="btn btn-outline-secondary text-light">İptal</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function secenekAgaciGuncelle() {
+        const katSelect = document.getElementById('ekleKategoriSelect');
+        const seciliAd = katSelect.options[katSelect.selectedIndex]?.getAttribute('data-ad') || '';
+        const konutAlani = document.getElementById('konutSecenekAlani');
+        const arsaAlani = document.getElementById('arsaSecenekAlani');
+        const m2Input = document.getElementById('ekleMetrekareInput');
+
+        if (seciliAd === 'Arsa') {
+            konutAlani.classList.add('d-none');
+            arsaAlani.classList.remove('d-none');
+            m2Input.required = true;
+        } else {
+            arsaAlani.classList.add('d-none');
+            konutAlani.classList.remove('d-none');
+            m2Input.required = false;
+            konutAltDalGuncelle();
+        }
+    }
+
+    function konutAltDalGuncelle() {
+        const tipSelect = document.getElementById('ekleKonutTipiSelect');
+        const seciliTip = tipSelect.options[tipSelect.selectedIndex]?.getAttribute('data-tip') || '';
+        const apartmanDiv = document.getElementById('apartmanAltSecenekler');
+        const mustakilDiv = document.getElementById('mustakilAltSecenekler');
+
+        if (seciliTip.includes('Apartman')) {
+            apartmanDiv.classList.remove('d-none');
+            mustakilDiv.classList.add('d-none');
+        } else {
+            mustakilDiv.classList.remove('d-none');
+            apartmanDiv.classList.add('d-none');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', secenekAgaciGuncelle);
+</script>

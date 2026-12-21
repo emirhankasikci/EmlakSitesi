@@ -1,0 +1,124 @@
+﻿@model List<EmlakSitesi.Models.Ilan>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <h3 class="mb-0">🔔 Gelen İlan İstekleri</h3>
+        <small class="text-muted">Kullanıcıların fotoğraf yükleyerek oluşturduğu ilan taleplerini onaylayabilir veya seçenek belirterek reddedebilirsiniz.</small>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.Any())
+        {
+            <a href="/Admin/TumIlanIstekleriniSil" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bekleyen ve reddedilen tüm ilan bildirimleri silinsin mi?')">🗑️ Tüm Bildirimleri Sil</a>
+        }
+        <a href="/Home/Index" class="btn btn-sm btn-outline-secondary">← Ana Sayfaya Dön</a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    @if (!Model.Any())
+    {
+        <div class="card-body text-center text-muted py-4">
+            Şu anda onay bekleyen veya reddedilen ilan isteği bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover table-bordered mb-0 align-middle bg-white">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Ev Fotoğrafı</th>
+                        <th>Ekleyen Üye</th>
+                        <th>İlan Bilgileri</th>
+                        <th>Durum & Red Nedeni</th>
+                        <th>Onay / Red Kararı</th>
+                        <th>Sil</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var rozet = item.OnayDurumu == "Reddedildi" ? "bg-danger" : "bg-warning text-dark";
+                        <tr>
+                            <td style="width: 110px;" class="text-center">
+                                @if (!string.IsNullOrEmpty(item.FotoYolu))
+                                {
+                                    <a href="~/ilanlar/@item.FotoYolu" target="_blank" title="Tam Boyut Gör">
+                                        <img src="~/ilanlar/@item.FotoYolu" alt="Ev" style="width: 90px; height: 65px; object-fit: cover;" class="rounded border mb-1" />
+                                        <div class="small text-primary">🔍 Büyüt</div>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Fotoğraf Yok</span>
+                                }
+                            </td>
+                            <td class="fw-bold">👤 @item.EkleyenKullanici</td>
+                            <td>
+                                <div class="fw-bold">@item.Baslik</div>
+                                <div class="small text-muted">@item.Kategori?.KategoriAd | @item.Lokasyon?.LokasyonAd - @item.AdresTarifi</div>
+                                <div class="small fw-bold text-primary">@item.IlanTuru - @item.Fiyat.ToString("N0") TL</div>
+                            </td>
+                            <td>
+                                <span class="badge @rozet p-2">@item.OnayDurumu</span>
+                                @if (!string.IsNullOrEmpty(item.RedAciklamasi))
+                                {
+                                    <div class="small text-danger fw-bold mt-1">Sebep: @item.RedAciklamasi</div>
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <form action="/Admin/IlanKarar" method="post" class="d-inline">
+                                        <input type="hidden" name="ilanId" value="@item.IlanId" />
+                                        <input type="hidden" name="karar" value="Onaylandı" />
+                                        <button type="submit" class="btn btn-sm btn-success">✓ İlanı Onayla</button>
+                                    </form>
+
+                                    <form action="/Admin/IlanKarar" method="post" class="d-flex flex-wrap gap-1 align-items-center">
+                                        <input type="hidden" name="ilanId" value="@item.IlanId" />
+                                        <input type="hidden" name="karar" value="Reddedildi" />
+
+                                        <select name="redSecenek" class="form-select form-select-sm" style="width: 195px;" onchange="redSecenekKontrol(this)">
+                                            <option value="Eksik veya bulanık ev fotoğrafı">Eksik / bulanık ev fotoğrafı</option>
+                                            <option value="Gerçek dışı / hatalı fiyat bilgisi">Hatalı fiyat bilgisi</option>
+                                            <option value="Yetersiz adres veya açıklama">Yetersiz adres / açıklama</option>
+                                            <option value="Mükerrer (tekrar) ilan">Mükerrer (tekrar) ilan</option>
+                                            <option value="İlan kurallarına aykırı içerik">İlan kurallarına aykırı</option>
+                                            <option value="Diğer">Diğer (Özel Sebep Yaz)</option>
+                                        </select>
+
+                                        <input type="text" name="redAciklamasi" class="form-control form-control-sm" placeholder="Ek açıklama (İsteğe bağlı)..." style="width: 185px;" />
+
+                                        <button type="submit" class="btn btn-sm btn-danger">✕ Reddet</button>
+                                    </form>
+                                </div>
+                            </td>
+                            <td>
+                                <a href="/Admin/IlanIstekSil/@item.IlanId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bu ilan isteği bildirimi silinsin mi?')">Sil</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<script>
+    function redSecenekKontrol(selectEl) {
+        var inputEl = selectEl.parentElement.querySelector('input[name="redAciklamasi"]');
+        if (selectEl.value === "Diğer") {
+            inputEl.required = true;
+            inputEl.placeholder = "Diğer red sebebini yazınız (Zorunlu)...";
+            inputEl.focus();
+        } else {
+            inputEl.required = false;
+            inputEl.placeholder = "Ek açıklama (İsteğe bağlı)...";
+        }
+    }
+</script>

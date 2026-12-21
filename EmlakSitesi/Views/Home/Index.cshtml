@@ -1,0 +1,707 @@
+﻿@using Microsoft.AspNetCore.Http
+@model IEnumerable<EmlakSitesi.Models.Ilan>
+
+@{
+    var rol = Context.Session.GetString("Rol");
+    var kAdi = Context.Session.GetString("KullaniciAdi");
+    bool girisYapildi = rol != null && kAdi != null;
+    bool yonetimMi = rol == "Yönetici" || rol == "Site Kurucusu";
+
+    var benimIlanTaleplerim = ViewBag.BenimIlanTaleplerim as List<EmlakSitesi.Models.Ilan> ?? new List<EmlakSitesi.Models.Ilan>();
+    var benimBasvurularim = ViewBag.BenimBasvurularim as List<EmlakSitesi.Models.Basvuru> ?? new List<EmlakSitesi.Models.Basvuru>();
+
+    var kategoriler = ViewBag.Kategoriler as List<EmlakSitesi.Models.Kategori> ?? new List<EmlakSitesi.Models.Kategori>();
+    var lokasyonlar = ViewBag.Lokasyonlar as List<EmlakSitesi.Models.Lokasyon> ?? new List<EmlakSitesi.Models.Lokasyon>();
+    var odaSayilari = ViewBag.OdaSayilari as List<EmlakSitesi.Models.OdaSayisi> ?? new List<EmlakSitesi.Models.OdaSayisi>();
+    var konutTipleri = ViewBag.KonutTipleri as List<EmlakSitesi.Models.KonutTipi> ?? new List<EmlakSitesi.Models.KonutTipi>();
+    var imarDurumlari = ViewBag.ImarDurumlari as List<EmlakSitesi.Models.ImarDurumu> ?? new List<EmlakSitesi.Models.ImarDurumu>();
+
+    var konutKat = kategoriler.FirstOrDefault(k => k.KategoriAd == "Konut");
+    var arsaKat = kategoriler.FirstOrDefault(k => k.KategoriAd == "Arsa");
+
+    int? seciliKat = ViewBag.SeciliKategori;
+    bool konutFiltreAcik = seciliKat.HasValue && konutKat != null && seciliKat.Value == konutKat.KategoriId;
+    bool arsaFiltreAcik = seciliKat.HasValue && arsaKat != null && seciliKat.Value == arsaKat.KategoriId;
+
+    int aktifIlanSayisi = ViewBag.AktifIlanSayisi ?? Model.Count();
+    int onayliBasvuruSayisi = ViewBag.OnayliBasvuruSayisi ?? 0;
+
+    int bekleyenIlan = ViewBag.BekleyenIlanSayisi ?? 0;
+    int bekleyenBasvuru = ViewBag.BekleyenBasvuruSayisi ?? 0;
+    int bekleyenTalep = ViewBag.BekleyenTalepSayisi ?? 0;
+
+    bool ilanGizli = ViewBag.IlanBildirimGizli ?? false;
+    bool basvuruGizli = ViewBag.BasvuruBildirimGizli ?? false;
+    bool talepGizli = ViewBag.TalepBildirimGizli ?? false;
+}
+
+<style>
+    .hero-main-box, .hero-side-box {
+        background-color: #222428;
+        border: 1px solid #30333a;
+        border-radius: 16px;
+        padding: 34px 30px;
+    }
+
+    .cat-select-card {
+        background-color: #2a2c32;
+        border: 1px solid #383b44;
+        border-radius: 14px;
+        padding: 24px 20px;
+        cursor: pointer;
+        transition: all 0.22s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        text-decoration: none;
+    }
+
+        .cat-select-card:hover, .cat-select-card.active-cat {
+            border-color: #f01e5a;
+            background-color: #30262d;
+            transform: translateY(-3px);
+        }
+
+    .cat-icon-badge {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        margin-bottom: 16px;
+    }
+
+    .badge-konut {
+        background-color: rgba(240, 30, 90, 0.18);
+        color: #f01e5a;
+    }
+
+    .badge-arsa {
+        background-color: rgba(46, 204, 113, 0.18);
+        color: #2ecc71;
+    }
+
+    .endeksa-info-banner {
+        background: linear-gradient(90deg, rgba(22, 65, 82, 0.55) 0%, rgba(28, 78, 96, 0.45) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 10px;
+        padding: 14px 18px;
+        color: #cbd5e1;
+        font-size: 0.88rem;
+        text-align: center;
+        display: block;
+        text-decoration: none;
+        transition: border-color 0.2s ease;
+    }
+
+        .endeksa-info-banner:hover {
+            border-color: #38bdf8;
+            color: #ffffff;
+        }
+
+    .listing-dark-card {
+        background-color: #222428;
+        border: 1px solid #32353d;
+        border-radius: 14px;
+        overflow: hidden;
+        transition: all 0.25s ease;
+    }
+
+        .listing-dark-card:hover {
+            border-color: #f01e5a;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        }
+
+    .spec-pill {
+        background-color: #191b1f;
+        border: 1px solid #363942;
+        color: #d1d5db;
+        font-size: 0.76rem;
+        padding: 3px 8px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .locked-blur-box {
+        background-color: #191b1f;
+        border: 1px dashed #3e424d;
+        border-radius: 8px;
+        padding: 10px 12px;
+        color: #9ca3af;
+        font-size: 0.83rem;
+        transition: border-color 0.2s;
+    }
+
+        .locked-blur-box:hover {
+            border-color: #f01e5a;
+            color: #e5e7eb;
+        }
+</style>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success border-0 shadow-sm">@TempData["Mesaj"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger border-0 shadow-sm">@TempData["Hata"]</div>
+}
+
+<div class="row g-4 mb-4 align-items-stretch">
+    <div class="col-lg-8">
+        <div class="hero-main-box h-100 d-flex flex-column justify-content-between shadow">
+            <div class="text-center mb-4">
+                <h2 class="fw-bold text-white mb-2">Emlak Portföyünü Hemen Keşfedin</h2>
+                <p class="text-secondary mb-1">Gayrimenkul tipini seçin; oda sayısı, yapı tipi ve arsa metrekare bilgilerine göre filtreleyin.</p>
+                <small class="text-muted"><i class="bi bi-shield-check text-info me-1"></i>81 ilde doğrulanmış konut ve arsa portföyü</small>
+            </div>
+
+            <div class="row g-3 mb-4">
+                @if (konutKat != null)
+                {
+                    <div class="col-md-6">
+                        <a href="/Home/Index?kategoriId=@konutKat.KategoriId#vitrinAlani"
+                           class="cat-select-card @(konutFiltreAcik ? "active-cat" : "")">
+                            <div>
+                                <div class="cat-icon-badge badge-konut">
+                                    <i class="bi bi-building"></i>
+                                </div>
+                                <div class="small text-secondary mb-2">Apartman daireleri ve müstakil evler (Oda sayısı, bahçe, ebeveyn banyosu)</div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center pt-2">
+                                <span class="fw-bold text-white fs-5">Konut</span>
+                                <span class="small fw-semibold" style="color: #f01e5a;">İlanları Gör →</span>
+                            </div>
+                        </a>
+                    </div>
+                }
+
+                @if (arsaKat != null)
+                {
+                    <div class="col-md-6">
+                        <a href="/Home/Index?kategoriId=@arsaKat.KategoriId#vitrinAlani"
+                           class="cat-select-card @(arsaFiltreAcik ? "active-cat" : "")">
+                            <div>
+                                <div class="cat-icon-badge badge-arsa">
+                                    <i class="bi bi-bounding-box-circles"></i>
+                                </div>
+                                <div class="small text-secondary mb-2">Konut, ticari ve villa imarlı arsalar (m² ve imar durumu filtreli)</div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center pt-2">
+                                <span class="fw-bold text-white fs-5">Arsa</span>
+                                <span class="small text-success fw-semibold">İlanları Gör →</span>
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+
+            @if (!girisYapildi)
+            {
+                <a href="/Home/Giris" class="endeksa-info-banner">
+                    Konut ve arsalar için <u class="text-white fw-bold">ücretsiz ilan verme ve online başvuru</u> hakkı için buradan kaydolabilirsiniz.
+                </a>
+            }
+            else
+            {
+                <a href="/Home/Ekle" class="endeksa-info-banner">
+                    Hoş geldin <b class="text-white">@kAdi</b>! Portföye yeni konut veya arsa eklemek için <u class="text-white fw-bold">buraya tıklayabilirsiniz.</u>
+                </a>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="hero-side-box h-100 d-flex flex-column justify-content-between shadow">
+            <div>
+                <h4 class="fw-bold text-white mb-3">Emlak başvurusu ve onay süreci nasıl işler?</h4>
+                <p class="small text-secondary lh-base">
+                    Portföyümüzde yer alan konut ve arsa ilanları yönetici kontrolünden geçerek yayına alınır.
+                </p>
+                <p class="small text-secondary lh-base">
+                    İlgilendiğiniz ilan için tek tıkla ön başvuru oluşturun. Yönetici onayının ardından belgelerinizi dijital ortamda güvenle yükleyin.
+                </p>
+                <p class="small text-light fw-semibold lh-base mb-4">
+                    Onaylı portföy verileriyle bölgenize göre en doğru gayrimenkulü güvenle alın, satın veya kiralayın.
+                </p>
+            </div>
+
+            <div class="row g-2 pt-3 border-top border-secondary border-opacity-25 text-center">
+                <div class="col-4">
+                    <div class="fw-bold fs-5 text-white">@aktifIlanSayisi</div>
+                    <div class="text-secondary" style="font-size: 0.72rem;">Aktif İlan</div>
+                </div>
+                <div class="col-4 border-start border-end border-secondary border-opacity-25">
+                    <div class="fw-bold fs-5" style="color: #f01e5a;">81 İl</div>
+                    <div class="text-secondary" style="font-size: 0.72rem;">Kapsama Alanı</div>
+                </div>
+                <div class="col-4">
+                    <div class="fw-bold fs-5 text-success">@onayliBasvuruSayisi</div>
+                    <div class="text-secondary" style="font-size: 0.72rem;">Onaylı İşlem</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (yonetimMi)
+{
+    if (bekleyenIlan > 0 && !ilanGizli)
+    {
+        <div class="dark-card p-3 mb-2 border-warning d-flex justify-content-between align-items-center">
+            <div><span class="badge bg-warning text-dark me-2">Yeni İlan</span> Onay bekleyen <b>@bekleyenIlan</b> yeni kullanıcı ilanı var!</div>
+            <div class="d-flex gap-2">
+                <a href="/Admin/GelenIlanIstekleri" class="btn btn-sm btn-warning fw-bold">İlan İsteklerini İncele →</a>
+                <a href="/Admin/BildirimSil?tur=ilan" class="btn btn-sm btn-outline-danger">✕</a>
+            </div>
+        </div>
+    }
+
+    if (bekleyenBasvuru > 0 && !basvuruGizli)
+    {
+        <div class="dark-card p-3 mb-2 border-info d-flex justify-content-between align-items-center">
+            <div><span class="badge bg-info text-dark me-2">Başvuru</span> Belge yükleme yetkisi bekleyen <b>@bekleyenBasvuru</b> başvuru var!</div>
+            <div class="d-flex gap-2">
+                <a href="/Admin/GelenBasvurular" class="btn btn-sm btn-info fw-bold">Başvuruları İncele →</a>
+                <a href="/Admin/BildirimSil?tur=basvuru" class="btn btn-sm btn-outline-danger">✕</a>
+            </div>
+        </div>
+    }
+
+    if (bekleyenTalep > 0 && !talepGizli)
+    {
+        <div class="dark-card p-3 mb-3 border-danger d-flex justify-content-between align-items-center">
+            <div><span class="badge bg-danger me-2">Yetki Talebi</span> <b>@bekleyenTalep</b> kullanıcı yönetici yetkisi talep ediyor.</div>
+            <div class="d-flex gap-2">
+                <a href="/Admin/RolPaneli" class="btn btn-sm btn-pink">Rol Paneline Git →</a>
+                <a href="/Admin/BildirimSil?tur=talep" class="btn btn-sm btn-outline-danger">✕</a>
+            </div>
+        </div>
+    }
+}
+
+@if (girisYapildi && !yonetimMi && benimBasvurularim.Any())
+{
+    <div class="dark-card mb-4 overflow-hidden shadow">
+        <div class="p-3 d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25" style="background-color: #1b1d21;">
+            <span class="fw-bold text-white"><i class="bi bi-file-earmark-check text-info me-2"></i>Başvurularım ve Belge Yükleme Süreci</span>
+            <small class="text-secondary">Admin onayı sonrası yükleme açılır (.pdf, .docx, .xlsx, .jpg, .png - Max 5MB)</small>
+        </div>
+        <div class="table-responsive">
+            <table class="table dark-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Başvurulan İlan</th>
+                        <th>Admin Onay Durumu</th>
+                        <th>Belge Yükleme (Onay Sonrası Aktif)</th>
+                        <th>Yüklenen Belgeler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in benimBasvurularim)
+                    {
+                        var rozet = b.Durum == "Onaylandı" ? "bg-success" :
+                                    b.Durum == "Reddedildi" ? "bg-danger" : "bg-warning text-dark";
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-white">@b.Ilan?.Baslik</div>
+                                <small class="text-secondary">@b.Ilan?.Lokasyon?.LokasyonAd | @b.BasvuruTarihi.ToString("dd.MM.yyyy HH:mm")</small>
+                            </td>
+                            <td>
+                                <span class="badge @rozet p-2">@b.Durum</span>
+                                @if (!string.IsNullOrEmpty(b.RedAciklamasi))
+                                {
+                                    <div class="small text-danger fw-bold mt-1">Sebep: @b.RedAciklamasi</div>
+                                }
+                            </td>
+                            <td>
+                                @if (b.Durum == "Onaylandı")
+                                {
+                                    <form action="/Home/BelgeYukle" method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+                                        <input type="hidden" name="basvuruId" value="@b.BasvuruId" />
+                                        <input type="file" name="belgeDosyasi" accept=".pdf,.docx,.xlsx,.jpg,.png" class="form-control form-control-sm dark-input" required />
+                                        <button type="submit" class="btn btn-sm btn-success text-nowrap">📤 Belge Yükle</button>
+                                    </form>
+                                }
+                                else if (b.Durum == "Beklemede")
+                                {
+                                    <span class="text-warning small fw-bold"><i class="bi bi-lock-fill me-1"></i>Admin onayı bekleniyor (Kilitli)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger small fw-bold">❌ Başvuru reddedildi (Yükleme kapalı)</span>
+                                }
+                            </td>
+                            <td>
+                                @if (b.Belgeler != null && b.Belgeler.Any())
+                                {
+                                    <span class="badge bg-info text-dark mb-1">@b.Belgeler.Count Belge Yüklendi</span>
+                                    <div>
+                                        @foreach (var belge in b.Belgeler)
+                                        {
+                                            <a href="~/Uploads/Documents/@belge.DosyaYolu" target="_blank" class="btn btn-sm btn-outline-light py-0 px-2 mb-1">
+                                                📄 @belge.OrijinalDosyaAdi
+                                            </a>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary small">Henüz belge yok</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<div id="vitrinAlani" class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 pt-2">
+    <h4 class="mb-0 fw-bold text-white">Yayındaki Emlak İlanları</h4>
+    <div class="d-flex gap-2">
+        @if (yonetimMi)
+        {
+            <a href="/Admin/IlanExcelIndir?kategoriId=@ViewBag.SeciliKategori&lokasyonId=@ViewBag.SeciliLokasyon&ilanTuru=@ViewBag.SeciliTur" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Excel İndir (.xlsx)
+            </a>
+            <a href="/Admin/PdfRapor" target="_blank" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>PDF Rapor
+            </a>
+        }
+        <a href="/Home/Ekle" class="btn btn-pink btn-sm">+ Yeni İlan Ekle</a>
+    </div>
+</div>
+
+<form action="/Home/Index" method="get" class="dark-card p-3 mb-4 shadow-sm">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small text-secondary fw-bold mb-1">Kategori (Konut / Arsa)</label>
+            <select name="kategoriId" id="filtreKategori" class="form-select form-select-sm dark-select" onchange="filtreAgaciGuncelle()">
+                <option value="">Tümü (Konut & Arsa)</option>
+                @foreach (var k in kategoriler)
+                {
+                    <option value="@k.KategoriId" data-ad="@k.KategoriAd" selected="@(seciliKat.HasValue && seciliKat.Value == k.KategoriId)">
+                        @k.KategoriAd
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-secondary fw-bold mb-1">İl Seçin (81 İl)</label>
+            <select name="lokasyonId" class="form-select form-select-sm dark-select">
+                <option value="">Tüm İller</option>
+                @foreach (var l in lokasyonlar)
+                {
+                    <option value="@l.LokasyonId" selected="@(ViewBag.SeciliLokasyon != null && (int)ViewBag.SeciliLokasyon == l.LokasyonId)">
+                        @l.LokasyonAd
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-secondary fw-bold mb-1">İlan Türü</label>
+            <select name="ilanTuru" class="form-select form-select-sm dark-select">
+                <option value="">Tümü (Satılık / Kiralık)</option>
+                <option value="Satılık" selected="@(ViewBag.SeciliTur == "Satılık")">Satılık</option>
+                <option value="Kiralık" selected="@(ViewBag.SeciliTur == "Kiralık")">Kiralık</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-pink px-4">Filtrele</button>
+            <a href="/Home/Index" class="btn btn-sm btn-outline-secondary text-light">Temizle</a>
+        </div>
+    </div>
+
+    <div id="konutFiltreKutulari" class="row g-2 mt-2 pt-2 border-top border-secondary border-opacity-25 @(konutFiltreAcik ? "" : "d-none")">
+        <div class="col-md-3">
+            <label class="form-label small text-info fw-bold mb-1">Oda Sayısı</label>
+            <select name="odaSayisiId" class="form-select form-select-sm dark-select">
+                <option value="">Tüm Oda Seçenekleri</option>
+                @foreach (var o in odaSayilari)
+                {
+                    <option value="@o.OdaSayisiId" selected="@(ViewBag.SeciliOda != null && (int)ViewBag.SeciliOda == o.OdaSayisiId)">
+                        @o.OdaAdi
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-info fw-bold mb-1">Konut Yapı Tipi</label>
+            <select name="konutTipiId" class="form-select form-select-sm dark-select">
+                <option value="">Tümü (Apartman / Müstakil)</option>
+                @foreach (var kt in konutTipleri)
+                {
+                    <option value="@kt.KonutTipiId" selected="@(ViewBag.SeciliKonutTipi != null && (int)ViewBag.SeciliKonutTipi == kt.KonutTipiId)">
+                        @kt.TipAdi
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <div class="form-check mb-1">
+                <input class="form-check-input" type="checkbox" name="ebeveynBanyosu" value="true" id="chkEbeveyn" checked="@(ViewBag.SeciliEbeveyn == true)" />
+                <label class="form-check-label small text-light" for="chkEbeveyn">Ebeveyn Banyolu</label>
+            </div>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <div class="form-check mb-1">
+                <input class="form-check-input" type="checkbox" name="bahceliMi" value="true" id="chkBahceli" checked="@(ViewBag.SeciliBahceli == true)" />
+                <label class="form-check-label small text-light" for="chkBahceli">Bahçeli</label>
+            </div>
+        </div>
+    </div>
+
+    <div id="arsaFiltreKutulari" class="row g-2 mt-2 pt-2 border-top border-secondary border-opacity-25 @(arsaFiltreAcik ? "" : "d-none")">
+        <div class="col-md-3">
+            <label class="form-label small text-success fw-bold mb-1">Min Metrekare (m²)</label>
+            <input type="number" name="minMetrekare" value="@ViewBag.MinMetrekare" class="form-control form-control-sm dark-input" placeholder="Örn: 300" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-success fw-bold mb-1">Max Metrekare (m²)</label>
+            <input type="number" name="maxMetrekare" value="@ViewBag.MaxMetrekare" class="form-control form-control-sm dark-input" placeholder="Örn: 2500" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-success fw-bold mb-1">İmar Durumu</label>
+            <select name="imarDurumuId" class="form-select form-select-sm dark-select">
+                <option value="">Tüm İmar Durumları</option>
+                @foreach (var im in imarDurumlari)
+                {
+                    <option value="@im.ImarDurumuId" selected="@(ViewBag.SeciliImar != null && (int)ViewBag.SeciliImar == im.ImarDurumuId)">
+                        @im.ImarAdi
+                    </option>
+                }
+            </select>
+        </div>
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="dark-card p-5 text-center text-secondary">
+        Seçilen kriterlere uygun onaylı ilan bulunamadı.
+    </div>
+}
+else
+{
+    <div class="row g-4 mb-5">
+        @foreach (var item in Model)
+        {
+            var turRozet = item.IlanTuru == "Satılık" ? "bg-danger" : "bg-primary";
+            bool konutMu = item.Kategori?.KategoriAd == "Konut";
+            <div class="col-md-4">
+                <div class="listing-dark-card h-100 d-flex flex-column">
+                    <div class="position-relative">
+                        @if (!string.IsNullOrEmpty(item.FotoYolu))
+                        {
+                            <img src="~/ilanlar/@item.FotoYolu" class="w-100" alt="@item.Baslik" style="height: 205px; object-fit: cover;" />
+                        }
+                        else
+                        {
+                            <div class="d-flex align-items-center justify-content-center text-secondary" style="height: 205px; background-color: #191b1f;">
+                                <span><i class="bi bi-house-door me-1"></i>Görsel Eklenmemiş</span>
+                            </div>
+                        }
+                        <span class="badge @turRozet position-absolute top-0 end-0 m-2 px-3 py-2">@item.IlanTuru</span>
+                        <span class="badge bg-dark bg-opacity-75 border border-secondary position-absolute bottom-0 start-0 m-2">@item.Kategori?.KategoriAd</span>
+                    </div>
+
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small text-info fw-semibold"><i class="bi bi-geo-alt-fill me-1"></i>@item.Lokasyon?.LokasyonAd</span>
+                            <span class="badge @(item.Durum == "Aktif" ? "bg-success" : "bg-secondary")">@item.Durum</span>
+                        </div>
+
+                        <h5 class="fw-bold text-white mb-1">@item.Baslik</h5>
+                        <h4 class="fw-bold mb-2" style="color: #f01e5a;">@item.Fiyat.ToString("N0") TL</h4>
+
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            @if (konutMu)
+                            {
+                                if (item.OdaSayisi != null)
+                                {
+                                    <span class="spec-pill"><i class="bi bi-door-open text-info"></i>@item.OdaSayisi.OdaAdi</span>
+                                }
+                                if (item.KonutTipi != null)
+                                {
+                                    <span class="spec-pill"><i class="bi bi-building text-warning"></i>@item.KonutTipi.TipAdi</span>
+                                }
+                                if (item.EbeveynBanyosu)
+                                {
+                                    <span class="spec-pill text-success border-success">✓ Ebeveyn Banyolu</span>
+                                }
+                                if (item.AsansorVarMi)
+                                {
+                                    <span class="spec-pill text-info border-info">✓ Asansörlü</span>
+                                }
+                                if (item.BahceliMi)
+                                {
+                                    <span class="spec-pill text-success border-success">🌿 Bahçeli</span>
+                                }
+                                if (item.HavuzluMu)
+                                {
+                                    <span class="spec-pill text-info border-info">🏊 Havuzlu</span>
+                                }
+                            }
+                            else
+                            {
+                                if (item.Metrekare.HasValue)
+                                {
+                                    <span class="spec-pill"><i class="bi bi-arrows-fullscreen text-success"></i>@item.Metrekare.Value.ToString("N0") m²</span>
+                                }
+                                if (item.ImarDurumu != null)
+                                {
+                                    <span class="spec-pill"><i class="bi bi-file-ruled text-warning"></i>@item.ImarDurumu.ImarAdi</span>
+                                }
+                            }
+                        </div>
+
+                        @if (girisYapildi)
+                        {
+                            <p class="small text-secondary mb-2">
+                                <b class="text-light">Adres:</b> @(string.IsNullOrEmpty(item.AdresTarifi) ? "Belirtilmedi" : item.AdresTarifi)
+                            </p>
+                            @if (!string.IsNullOrEmpty(item.Aciklama))
+                            {
+                                <p class="small text-secondary mb-3">@item.Aciklama</p>
+                            }
+                        }
+                        else
+                        {
+                            <a href="/Home/Giris?returnUrl=/Home/Index" class="text-decoration-none mb-3 d-block">
+                                <div class="locked-blur-box">
+                                    <i class="bi bi-lock-fill text-warning me-1"></i> <b>Açık Adres ve Detay Kilitli</b><br />
+                                    Görüntülemek ve başvurmak için giriş yapın.
+                                </div>
+                            </a>
+                        }
+
+                        <div class="mt-auto pt-3 border-top border-secondary border-opacity-25 d-flex justify-content-between align-items-center">
+                            <small class="text-secondary"><i class="bi bi-person me-1"></i>@(item.EkleyenKullanici ?? "admin")</small>
+
+                            @if (!girisYapildi)
+                            {
+                                <a href="/Home/Giris?returnUrl=/Home/Basvur/@item.IlanId" class="btn btn-sm btn-pink px-3">
+                                    <i class="bi bi-lock-fill me-1"></i>Giriş Yap & Başvur
+                                </a>
+                            }
+                            else if (yonetimMi)
+                            {
+                                <div class="d-flex gap-1">
+                                    <a href="/Admin/Guncelle/@item.IlanId" class="btn btn-sm btn-outline-warning">Düzenle</a>
+                                    <a href="/Admin/Sil/@item.IlanId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Silinsin mi?')">Sil</a>
+                                </div>
+                            }
+                            else
+                            {
+                                if (item.EkleyenKullanici == kAdi)
+                                {
+                                    <span class="badge bg-secondary p-2">Sizin İlanınız</span>
+                                }
+                                else if (benimBasvurularim.Any(b => b.IlanId == item.IlanId))
+                                {
+                                    <span class="badge bg-success p-2">Başvuruldu ✓</span>
+                                }
+                                else if (item.Durum == "Aktif")
+                                {
+                                    <a href="/Home/Basvur/@item.IlanId" class="btn btn-sm btn-pink px-3" onclick="return confirm('Bu ilan için ön başvuru oluşturulsun mu?')">
+                                        Başvur
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary small">İlan Kapalı</span>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (girisYapildi && !yonetimMi && benimIlanTaleplerim.Any())
+{
+    <h4 class="mb-3 fw-bold text-white">Eklediğim İlan Talepleri ve Onay Durumu</h4>
+    <div class="dark-card overflow-hidden mb-4">
+        <table class="table dark-table mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Fotoğraf</th>
+                    <th>İlan Başlığı</th>
+                    <th>Özellikler</th>
+                    <th>İl / Fiyat</th>
+                    <th>Yönetici Onay Durumu</th>
+                    <th>Red Açıklaması</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in benimIlanTaleplerim)
+                {
+                    var rozet = t.OnayDurumu == "Onaylandı" ? "bg-success" :
+                                t.OnayDurumu == "Reddedildi" ? "bg-danger" : "bg-warning text-dark";
+                    <tr>
+                        <td style="width: 80px;" class="text-center">
+                            @if (!string.IsNullOrEmpty(t.FotoYolu))
+                            {
+                                <a href="~/ilanlar/@t.FotoYolu" target="_blank">
+                                    <img src="~/ilanlar/@t.FotoYolu" style="width: 65px; height: 45px; object-fit: cover;" class="rounded border border-secondary" />
+                                </a>
+                            }
+                            else
+                            {
+                                <span>-</span>
+                            }
+                        </td>
+                        <td class="fw-bold text-white">@t.Baslik</td>
+                        <td class="small text-secondary">
+                            @if (t.Kategori?.KategoriAd == "Konut")
+                            {
+                                <span>@t.OdaSayisi?.OdaAdi - @t.KonutTipi?.TipAdi</span>
+                            }
+                            else
+                            {
+                                <span>@t.Metrekare m² - @t.ImarDurumu?.ImarAdi</span>
+                            }
+                        </td>
+                        <td>@t.Lokasyon?.LokasyonAd - <b style="color: #f01e5a;">@t.Fiyat.ToString("N0") TL</b></td>
+                        <td><span class="badge @rozet p-2">@t.OnayDurumu</span></td>
+                        <td class="text-danger fw-bold">@(string.IsNullOrEmpty(t.RedAciklamasi) ? "-" : t.RedAciklamasi)</td>
+                        <td>
+                            <a href="/Home/KullaniciIlanSil/@t.IlanId" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bu ilanı silmek istiyor musunuz?')">Sil</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<script>
+    function filtreAgaciGuncelle() {
+        const sel = document.getElementById('filtreKategori');
+        const seciliAd = sel.options[sel.selectedIndex]?.getAttribute('data-ad') || '';
+        const konutKutu = document.getElementById('konutFiltreKutulari');
+        const arsaKutu = document.getElementById('arsaFiltreKutulari');
+
+        if (seciliAd === 'Konut') {
+            konutKutu.classList.remove('d-none');
+            arsaKutu.classList.add('d-none');
+        } else if (seciliAd === 'Arsa') {
+            arsaKutu.classList.remove('d-none');
+            konutKutu.classList.add('d-none');
+        } else {
+            konutKutu.classList.add('d-none');
+            arsaKutu.classList.add('d-none');
+        }
+    }
+</script>

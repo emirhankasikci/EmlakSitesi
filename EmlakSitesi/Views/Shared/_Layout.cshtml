@@ -1,0 +1,232 @@
+﻿@using Microsoft.AspNetCore.Http
+@{
+    var rol = Context.Session.GetString("Rol");
+    var kAdi = Context.Session.GetString("KullaniciAdi");
+    bool yonetimMi = rol == "Yönetici" || rol == "Site Kurucusu";
+    var rozetRenk = rol == "Site Kurucusu" ? "bg-danger" :
+                    rol == "Yönetici" ? "bg-warning text-dark" : "bg-secondary";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Emlak Portföy Sistemi</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <style>
+        :root {
+            --bg-main: #141517;
+            --bg-card: #222428;
+            --bg-card-inner: #2a2c31;
+            --border-subtle: #32353c;
+            --accent-pink: #f01e5a;
+            --accent-pink-hover: #d6164d;
+            --text-muted-custom: #9ca3af;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            background-image: linear-gradient(45deg, #18191c 25%, transparent 25%), linear-gradient(-45deg, #18191c 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #18191c 75%), linear-gradient(-45deg, transparent 75%, #18191c 75%);
+            background-size: 48px 48px;
+            background-position: 0 0, 0 24px, 24px -24px, -24px 0;
+            color: #f3f4f6;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+        }
+
+        .endeksa-navbar {
+            background-color: #16171a;
+            border-bottom: 1px solid #26282e;
+            padding: 0;
+            min-height: 68px;
+        }
+
+        .brand-logo {
+            color: var(--accent-pink) !important;
+            font-weight: 800;
+            font-size: 1.45rem;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .brand-icon-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(240, 30, 90, 0.15);
+            border: 2px solid var(--accent-pink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-pink);
+            font-size: 1rem;
+        }
+
+        .endeksa-nav-link {
+            color: #e5e7eb !important;
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 22px 10px !important;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+            .endeksa-nav-link:hover {
+                color: #ffffff !important;
+            }
+
+            .endeksa-nav-link.active-link {
+                color: #ffffff !important;
+                border-bottom: 3px solid var(--accent-pink);
+            }
+
+        .btn-endeksa-cta {
+            background-color: var(--accent-pink);
+            color: #ffffff !important;
+            font-weight: 700;
+            border: none;
+            border-radius: 0;
+            padding: 22px 26px;
+            font-size: 0.95rem;
+            transition: background-color 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .btn-endeksa-cta:hover {
+                background-color: var(--accent-pink-hover);
+                color: #ffffff !important;
+            }
+
+        .btn-pink {
+            background-color: var(--accent-pink);
+            border-color: var(--accent-pink);
+            color: #fff;
+            font-weight: 600;
+        }
+
+            .btn-pink:hover {
+                background-color: var(--accent-pink-hover);
+                border-color: var(--accent-pink-hover);
+                color: #fff;
+            }
+
+        .dark-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            color: #f3f4f6;
+        }
+
+        .dark-input, .dark-select {
+            background-color: #18191c !important;
+            border: 1px solid #363942 !important;
+            color: #f3f4f6 !important;
+        }
+
+            .dark-input:focus, .dark-select:focus {
+                border-color: var(--accent-pink) !important;
+                box-shadow: 0 0 0 0.2rem rgba(240, 30, 90, 0.2) !important;
+            }
+
+        .dark-table {
+            color: #e5e7eb;
+            border-color: #32353c;
+        }
+
+            .dark-table thead {
+                background-color: #18191c;
+                color: #f9fafb;
+            }
+
+            .dark-table td, .dark-table th {
+                border-color: #32353c;
+                background-color: transparent;
+                color: #e5e7eb;
+            }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg endeksa-navbar mb-4 sticky-top">
+        <div class="container-fluid px-lg-4">
+            <a class="brand-logo py-2" href="/Home/Index">
+                <span class="brand-icon-circle"><i class="bi bi-houses-fill"></i></span>
+                <span>emlakportföy</span>
+            </a>
+
+            <button class="navbar-toggler border-secondary text-white my-2" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <i class="bi bi-list fs-3"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav ms-auto me-3 align-items-lg-center">
+                    <li class="nav-item">
+                        <a class="nav-link endeksa-nav-link @(currentAction == "Index" ? "active-link" : "")" href="/Home/Index">
+                            Portföyü İncele
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link endeksa-nav-link @(currentAction == "Ekle" ? "active-link" : "")" href="/Home/Ekle">
+                            + İlan Ver
+                        </a>
+                    </li>
+                    @if (yonetimMi)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link endeksa-nav-link @(currentAction == "GelenIlanIstekleri" ? "active-link" : "")" href="/Admin/GelenIlanIstekleri">
+                                İlan İstekleri
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link endeksa-nav-link @(currentAction == "GelenBasvurular" ? "active-link" : "")" href="/Admin/GelenBasvurular">
+                                Başvurular
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link endeksa-nav-link @(currentAction == "RolPaneli" ? "active-link" : "")" href="/Admin/RolPaneli">
+                                Rol Paneli
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link endeksa-nav-link @(currentAction == "CopKutusu" ? "active-link" : "")" href="/Admin/CopKutusu">
+                                <i class="bi bi-trash3 me-1 text-danger"></i>Çöp Kutusu
+                            </a>
+                        </li>
+                    }
+                </ul>
+
+                <div class="d-flex align-items-center">
+                    @if (rol != null)
+                    {
+                        <a href="/Home/Profil" class="btn btn-outline-secondary text-white btn-sm me-2 px-3 py-2" title="Profil ve Şifre Ayarları">
+                            <i class="bi bi-person-circle me-1"></i> <b>@kAdi</b> <span class="badge @rozetRenk ms-1">@rol</span>
+                        </a>
+                        <a href="/Home/Cikis" class="btn btn-sm btn-outline-danger px-3 py-2">Çıkış</a>
+                    }
+                    else
+                    {
+                        <a href="/Home/Giris" class="btn-endeksa-cta">
+                            Kaydol / Giriş Yap
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        @RenderBody()
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

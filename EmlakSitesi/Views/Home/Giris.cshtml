@@ -1,0 +1,109 @@
+﻿@{
+    bool kayitSekmesiAktif = ViewBag.AktifSekme == "kayit";
+    string returnUrl = ViewBag.ReturnUrl as string ?? "";
+}
+
+<style>
+    .auth-tabs .nav-link {
+        color: #9ca3af;
+        border: none;
+        border-bottom: 2px solid #32353d;
+        border-radius: 0;
+        padding: 12px;
+    }
+
+        .auth-tabs .nav-link.active {
+            background-color: transparent !important;
+            color: #ffffff !important;
+            border-bottom: 3px solid #f01e5a !important;
+        }
+</style>
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-5">
+        <div class="dark-card p-4 shadow-lg">
+            <div class="text-center mb-4">
+                <span class="brand-icon-circle mb-2" style="width: 46px; height: 46px; font-size: 1.3rem;">
+                    <i class="bi bi-houses-fill"></i>
+                </span>
+                <h4 class="fw-bold text-white mb-1">Emlak Portföy Sistemi</h4>
+                <small class="text-secondary">Hesabınıza giriş yapın veya saniyeler içinde yeni hesap oluşturun</small>
+            </div>
+
+            @if (!string.IsNullOrEmpty(returnUrl))
+            {
+                <div class="p-2 mb-3 rounded text-center small" style="background-color: rgba(240, 30, 90, 0.14); border: 1px solid rgba(240, 30, 90, 0.35); color: #fda4af;">
+                    <i class="bi bi-lock-fill me-1"></i>Devam etmek için giriş yapın veya yeni hesap oluşturun.
+                </div>
+            }
+
+            <ul class="nav nav-tabs nav-fill auth-tabs mb-4" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-bold @(!kayitSekmesiAktif ? "active" : "")"
+                            data-bs-toggle="tab" data-bs-target="#giris-tab" type="button">
+                        Giriş Yap
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-bold @(kayitSekmesiAktif ? "active" : "")"
+                            data-bs-toggle="tab" data-bs-target="#kayit-tab" type="button">
+                        Hesap Oluştur
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <div class="tab-pane fade @(!kayitSekmesiAktif ? "show active" : "")" id="giris-tab">
+                    @if (ViewBag.Hata != null)
+                    {
+                        <div class="alert alert-danger py-2 small">@ViewBag.Hata</div>
+                    }
+
+                    <form action="/Home/Giris" method="post">
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                        <div class="mb-3">
+                            <label class="form-label small text-secondary fw-bold">Kullanıcı Adı</label>
+                            <input type="text" name="KullaniciAdi" class="form-control dark-input" required />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small text-secondary fw-bold">Şifre</label>
+                            <input type="password" name="Sifre" class="form-control dark-input" required />
+                        </div>
+
+                        <button type="submit" class="btn btn-pink w-100 py-2">Giriş Yap</button>
+                    </form>
+                </div>
+
+                <div class="tab-pane fade @(kayitSekmesiAktif ? "show active" : "")" id="kayit-tab">
+                    @if (ViewBag.KayitHata != null)
+                    {
+                        <div class="alert alert-danger py-2 small">@ViewBag.KayitHata</div>
+                    }
+
+                    <form action="/Home/KayitOl" method="post">
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                        <div class="mb-3">
+                            <label class="form-label small text-secondary fw-bold">Kullanıcı Adı Belirleyin</label>
+                            <input type="text" name="KullaniciAdi" class="form-control dark-input" placeholder="Örn: user" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small text-secondary fw-bold">Şifre</label>
+                            <input type="password" name="Sifre" class="form-control dark-input" required />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small text-secondary fw-bold">Şifre (Tekrar)</label>
+                            <input type="password" name="SifreTekrar" class="form-control dark-input" required />
+                        </div>
+
+                        <button type="submit" class="btn btn-pink w-100 py-2">Hesap Oluştur ve Giriş Yap</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
